@@ -165,6 +165,13 @@ select,input,textarea{font:inherit;font-size:18px;padding:10px 12px;border:2px s
 .chk{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:18px}
 .chk input{width:24px;height:24px;min-height:0}
 .ok-msg{color:var(--green);font-weight:700;min-height:1.5em}
+/* voz */
+#vz{position:fixed;inset:0;background:rgba(29,36,51,.45);display:grid;place-items:center;z-index:8;padding:16px}
+#vz .card{width:min(620px,100%);max-height:100%;overflow:auto}
+#vz label{display:block;font-weight:700;margin:14px 0 4px}
+#vz select{width:100%}
+#vz input[type=range]{width:100%;accent-color:var(--rose);min-height:44px}
+.rng{display:flex;justify-content:space-between;color:#5b6478;font-size:15px}
 /* celebrate */
 #yay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(255,255,255,.6);z-index:9;pointer-events:none;opacity:0;transition:opacity .2s}
 #yay.on{opacity:1}
@@ -205,6 +212,7 @@ select,input,textarea{font:inherit;font-size:18px;padding:10px 12px;border:2px s
     <span class="who" id="who"></span>
     <button class="tb" id="bHome" type="button">Inicio</button>
     <button class="tb y hide" id="bInst" type="button">Instalar en mi compu</button>
+    <button class="tb" id="bVoz" type="button">Voz</button>
     <button class="tb y" id="bFull" type="button">Pantalla completa</button>
     <button class="tb hide" id="bAdmin" type="button">Configuración</button>
     <button class="tb" id="bOut" type="button">Salir</button>
@@ -212,6 +220,14 @@ select,input,textarea{font:inherit;font-size:18px;padding:10px 12px;border:2px s
   <main id="main"></main>
 </section>
 
+<div id="vz" class="hide" role="dialog" aria-modal="true" aria-labelledby="vzT"><div class="card">
+  <h2 id="vzT" style="font-size:34px">Voz del salón</h2>
+  <p class="hint">Elige la voz que más les guste a los niños. Las marcadas con ★ suenan más naturales. En <b>Microsoft Edge</b> aparecen voces “Natural” de México (como Dalia), que suenan mucho menos a robot.</p>
+  <label for="vzSel">Voz</label><select id="vzSel"></select>
+  <label for="vzVel">Velocidad</label><input type="range" id="vzVel" min="0.4" max="1.1" step="0.05"><div class="rng"><span>Más despacio</span><span>Más rápido</span></div>
+  <label for="vzTon">Tono</label><input type="range" id="vzTon" min="0.8" max="1.8" step="0.05"><div class="rng"><span>Más grave</span><span>Más agudo, más infantil</span></div>
+  <div class="row" style="margin-top:18px"><button class="btn g" id="vzTry" type="button">Probar voz</button><button class="btn y" id="vzDef" type="button">Valores recomendados</button><button class="btn" id="vzOk" type="button">Listo</button></div>
+</div></div>
 <div id="yay" aria-live="polite"></div>
 
 <script>
@@ -259,13 +275,17 @@ const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],
 
 /* ---------- voice ---------- */
 let tts=null;
-let esVoice=null;
-const pickVoice=()=>{try{const vs=speechSynthesis.getVoices();esVoice=vs.find(v=>/es[-_]MX/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang))||null}catch(e){}};
-try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
-const say=(text,rate)=>new Promise(res=>{
-  if(tts){tts.speak(text,{language:"es",rate:rate||0.85}).then(res,()=>res());return}
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="es-MX";if(esVoice)u.voice=esVoice;u.rate=rate||0.8;u.onend=res;u.onerror=res;speechSynthesis.speak(u)}catch(e){res()}
+let esVoice=null,esList=[];
+if(!S.voz)S.voz={name:"",vel:0.7,tono:1.35};
+const vScore=v=>{let n=0;const t=v.name+" "+v.lang;if(/natural|online|neural/i.test(t))n+=60;if(/es[-_]MX/i.test(v.lang))n+=25;else if(/es[-_](US|419)/i.test(v.lang))n+=15;if(/dalia|paloma|sabina|elvira|helena|laura|paulina|m[oó]nica|ximena|renata|larissa|google/i.test(v.name))n+=12;return n};
+const pickVoice=()=>{try{esList=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang)).sort((x,y)=>vScore(y)-vScore(x));esVoice=esList.find(v=>v.name===S.voz.name)||esList[0]||null;fillVoz()}catch(e){}};
+const say=(text,rel)=>new Promise(res=>{
+  const f=rel?Math.min(1,rel/0.8):1;
+  if(typeof tts!=="undefined"&&tts){tts.speak(text,{language:"es",rate:Math.max(0.7,S.voz.vel*f)}).then(res,()=>res());return}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=esVoice?esVoice.lang:"es-MX";if(esVoice)u.voice=esVoice;u.rate=Math.max(0.3,S.voz.vel*f);u.pitch=S.voz.tono;u.onend=res;u.onerror=res;speechSynthesis.speak(u)}catch(e){res()}
 });
+const fillVoz=()=>{const sel=$("vzSel");if(!sel)return;sel.innerHTML=esList.length?esList.map(v=>`<option value="${esc(v.name)}" ${esVoice&&v.name===esVoice.name?"selected":""}>${esc(v.name.replace(/^Microsoft /,""))} (${esc(v.lang)})${/natural|online/i.test(v.name)?" ★ recomendada":""}</option>`).join(""):'<option value="">No hay voces en español instaladas</option>'};
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
 
 /* ---------- celebrate ---------- */
 const PRAISE=["¡Muy bien!","¡Excelente!","¡Bravo!","¡Lo lograste!","¡Súper!"];
@@ -306,9 +326,9 @@ V.abc=()=>{let i=0;
  const show=()=>{const a=ABC[i],cl=isV(a[0])?"v":"c";$("lc").innerHTML=`<div class="bigL ${cl}">${a[0]}${a[0].toLowerCase()}</div><div class="row"><button class="btn" id="sl" type="button">Escuchar letra</button><button class="btn y" id="pr" type="button">←</button><button class="btn y" id="nx" type="button">→</button></div>`;
   const w=a[2];$("wc").innerHTML=`<div class="pic">${a[3]}</div><div class="word"><u>${w[0]}</u>${w.slice(1)}</div><button class="btn g" id="sw" type="button">Escuchar palabra</button>`;
   document.querySelectorAll("#ls button").forEach((b,k)=>b.classList.toggle("sel",k===i));
-  $("sl").onclick=()=>say(`La letra ${a[1]}`);$("sw").onclick=()=>say(`${w}. ${a[0].toLowerCase()==="h"?"La hache no suena":""} ${w} empieza con ${a[1]}`);
+  $("sl").onclick=()=>say(`Esta es la letra, ${a[1]}.`);$("sw").onclick=()=>say(`${w}... ${a[0].toLowerCase()==="h"?"La hache no suena. ":""}${w}, empieza con la ${a[1]}.`);
   $("pr").onclick=()=>{i=(i+ABC.length-1)%ABC.length;show()};$("nx").onclick=()=>{i=(i+1)%ABC.length;show()}};
- $("ls").onclick=e=>{const b=e.target.closest("button");if(b){i=+b.dataset.i;show();say(`La letra ${ABC[i][1]}. ${ABC[i][2]}`)}};
+ $("ls").onclick=e=>{const b=e.target.closest("button");if(b){i=+b.dataset.i;show();say(`La letra, ${ABC[i][1]}... ${ABC[i][2]}.`)}};
  show()};
 
 /* Sílabas */
@@ -351,7 +371,7 @@ V.lee=()=>{let i=0;
  M.innerHTML=head("Leemos juntos")+`<div class="card"><div class="spic" id="lp"></div><div class="sent" id="ls"></div><div class="row" style="justify-content:center"><button class="btn y" id="lpr" type="button">← Anterior</button><button class="btn g" id="lr" type="button">Leer palabra por palabra</button><button class="btn" id="lw" type="button">Leer de corrido</button><button class="btn y" id="lnx" type="button">Siguiente →</button></div></div><p class="hint">Lectura en eco: la voz lee, el grupo repite. Toca cualquier palabra para escucharla sola. Después pregunta: ¿quién?, ¿qué hace?, ¿dónde?</p>`;
  const show=()=>{const s=SENT[i];$("lp").textContent=s[1];$("ls").innerHTML=s[0].split(" ").map(w=>`<button type="button">${esc(w)}</button>`).join("")};
  $("ls").onclick=e=>{const b=e.target.closest("button");if(b)say(b.textContent.replace(/[.,]/g,""),0.7)};
- $("lr").onclick=async()=>{for(const b of $("ls").children){b.classList.add("lit");await say(b.textContent.replace(/[.,]/g,""),0.7);await new Promise(r=>setTimeout(r,250));b.classList.remove("lit")}};
+ $("lr").onclick=async()=>{for(const b of $("ls").children){b.classList.add("lit");await say(b.textContent.replace(/[.,]/g,""),0.7);await new Promise(r=>setTimeout(r,450));b.classList.remove("lit")}};
  $("lw").onclick=()=>say(SENT[i][0],0.8);
  $("lpr").onclick=()=>{i=(i+SENT.length-1)%SENT.length;show()};$("lnx").onclick=()=>{i=(i+1)%SENT.length;show()};
  show()};
@@ -471,6 +491,18 @@ if(location.protocol.startsWith("http")&&"serviceWorker" in navigator){navigator
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;showInst(true)});
 window.addEventListener("appinstalled",()=>{deferred=null;showInst(false)});
 btns.forEach(b=>b.onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;showInst(false)});
+
+/* ---------- panel de voz ---------- */
+const vzSync=()=>{$("vzVel").value=S.voz.vel;$("vzTon").value=S.voz.tono;fillVoz()};
+$("bVoz").onclick=()=>{vzSync();$("vz").classList.remove("hide");$("vzSel").focus()};
+$("vzOk").onclick=()=>$("vz").classList.add("hide");
+$("vz").onclick=e=>{if(e.target.id==="vz")$("vz").classList.add("hide")};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("vz").classList.add("hide")});
+$("vzSel").onchange=e=>{S.voz.name=e.target.value;esVoice=esList.find(v=>v.name===S.voz.name)||esVoice;save();say("Hola niños, vamos a leer juntos.")};
+$("vzVel").oninput=e=>{S.voz.vel=+e.target.value;save()};
+$("vzTon").oninput=e=>{S.voz.tono=+e.target.value;save()};
+$("vzTry").onclick=()=>say("Hola, niños. Esta es la letra eme. Eme, de mano. Mi mamá me ama.");
+$("vzDef").onclick=()=>{S.voz.vel=0.7;S.voz.tono=1.35;save();vzSync();say("Así suena más tranquila.")};
 
 /* ---------- boot ---------- */
 dots();
