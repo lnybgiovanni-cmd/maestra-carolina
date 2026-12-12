@@ -133,6 +133,18 @@ main{flex:1;padding:clamp(14px,2.4vw,32px) max(2.4vw,16px)}
 .ser{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;font:700 clamp(50px,7vw,100px)/1 Andika,sans-serif}
 .ser span{background:var(--soft);border-radius:20px;padding:10px 22px}
 .ser span.q{background:#fff6d6;border:4px dashed #c99a10}
+.zones{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
+.zones h3{font-size:clamp(24px,2.6vw,34px);margin-bottom:10px}
+.zone{background:var(--soft);border-radius:22px;padding:14px;min-height:200px}
+.cols10{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.col10{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:10px 8px 8px;border:4px solid var(--blue);border-radius:18px;background:#eaf1ff;font-size:clamp(20px,2.2vw,28px);line-height:1.1;animation:pop .3s}
+.col10 b{position:absolute;top:-16px;right:-12px;background:var(--blue);color:#fff;border-radius:99px;font:800 18px "Baloo 2",sans-serif;padding:0 9px}
+.loose{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:clamp(34px,4.2vw,54px);line-height:1}
+.loose button,.loose span{padding:6px;border-radius:14px;border:3px solid transparent}
+.loose button.sel{border-color:#c99a10;background:#fff6d6;transform:scale(1.08)}
+.tgt{font:800 clamp(64px,10vw,140px)/1 "Baloo 2",sans-serif;text-align:center;color:var(--rose)}
+.cnt{font:800 clamp(22px,2.4vw,30px) "Baloo 2",sans-serif}
+@media(max-width:800px){.zones{grid-template-columns:minmax(0,1fr)}}
 /* reading */
 .sent{display:flex;flex-wrap:wrap;justify-content:center;gap:.25em .45em;font:700 clamp(48px,7.5vw,110px)/1.25 Andika,sans-serif;margin:24px 0 30px}
 .sent button{border-radius:16px;padding:0 .12em;transition:background .15s}
@@ -282,6 +294,7 @@ const ACTS=[
  ["lec","lee","Leemos juntos","Lectura guiada en coro","Ll"],
  ["lec","traza","Pizarra de trazo","Escribe con renglones","✎"],
  ["mat","cuenta","¿Cuántos hay?","Contar hasta 100","12"],
+ ["mat","colec","Colecciones de 10","Decenas y sueltos","10"],
  ["mat","cien","Tablero del 100","Conteo y patrones","100"],
  ["mat","suma","Sumas y restas","Hasta 20, decenas y ¿cuál falta?","+−"],
  ["mat","fig","Figuras","Formas geométricas","△"],
@@ -519,6 +532,43 @@ V.retos=()=>{const T=[["mix","Mezclado"],["mayor","¿Cuál es mayor?"],["serie",
  $("rt").onclick=e=>{const b=e.target.closest("button");if(b){t=b.dataset.t;show()}};
  $("ro").onclick=e=>{const b=e.target.closest("[data-n]");if(!b)return;if(+b.dataset.n===ans){b.classList.add("ok");const q=$("rv").querySelector(".q");if(q){q.textContent=ans;q.classList.remove("q")}yay()}else{b.classList.add("no");nope(b)}};
  $("rn").onclick=show;show()};
+
+/* Colecciones de 10: decenas y sueltos */
+V.colec=()=>{const MODES=[["agrupa","Agrupa de 10 en 10"],["cual","¿Qué número es?"],["forma","Forma el número"]];const EMO=["🍎","⭐","🐞","🎈","🐟","🌻","🍓","🐤","🥚","🍬"];
+ let m="agrupa",n=0,g=0,sel=new Set(),emo="🍎",dec=0,sue=0,target=0,solved=false;
+ M.innerHTML=head("Colecciones de 10: decenas y sueltos")+`<div class="lvls" id="km">${MODES.map(x=>`<button type="button" data-m="${x[0]}">${x[1]}</button>`).join("")}</div><div class="card" id="kc"></div><div class="row" style="margin-top:14px"><button class="btn y" id="knew" type="button">Otro</button><span class="hint" id="kh"></span></div>`;
+ const box=()=>`<div class="col10"><b>10</b>${`<span>${emo}</span>`.repeat(10)}</div>`;
+ const boxes=k=>k?`<div class="cols10">${Array.from({length:k},box).join("")}</div>`:`<p class="hint">Todavía no hay colecciones.</p>`;
+ const loose=(k,btn)=>`<div class="loose" id="kl">${Array.from({length:k},(_, i)=>btn?`<button type="button" data-i="${i}" class="${sel.has(i)?"sel":""}" aria-label="objeto ${i+1}">${emo}</button>`:`<span>${emo}</span>`).join("")||'<p class="hint">No hay sueltos.</p>'}</div>`;
+ const opts=v=>`<div class="opts">${near(v,[1,10],1,99).map(x=>`<button class="opt" type="button" data-n="${x}">${x}</button>`).join("")}</div>`;
+ const paint=()=>{document.querySelectorAll("#km button").forEach(b=>b.classList.toggle("sel",b.dataset.m===m));const C=$("kc");
+  if(m==="agrupa"){const left=n-10*g,done=left<10;
+   C.innerHTML=`<div class="zones"><div class="zone"><h3>Sueltos: ${left}</h3>${loose(left,!done)}</div><div class="zone"><h3>Colecciones de 10: ${g}</h3>${boxes(g)}</div></div>`+
+   (done?`<div class="up" style="margin-top:16px">Formamos ${g} ${g===1?"colección":"colecciones"} de 10 (${g} ${g===1?"decena":"decenas"}) y ${left===1?"quedó 1 suelto":`quedaron ${left} sueltos`}.</div><h3 style="font-size:32px;text-align:center;margin-top:14px">¿Qué número es?</h3>${opts(n)}`
+   :`<div class="row" style="justify-content:center;margin-top:16px"><span class="cnt">Seleccionados: ${sel.size} de 10</span><button class="btn" type="button" data-act="auto">Agrupar 10 de golpe</button></div>`);
+   $("kh").textContent="Toquen los objetos uno por uno contando hasta 10: así se forma una colección (decena). Lo que no completa 10 se queda suelto."}
+  else if(m==="cual"){C.innerHTML=`<div class="zones"><div class="zone"><h3>Colecciones de 10</h3>${boxes(dec)}</div><div class="zone"><h3>Sueltos</h3>${loose(sue,false)}</div></div><h3 style="font-size:32px;text-align:center;margin-top:14px" id="kq">¿Cuántas decenas y cuántos sueltos hay? ¿Qué número es?</h3>${opts(n)}`;
+   $("kh").textContent="Cuenten primero las colecciones de diez en diez (10, 20, 30…) y luego sigan con los sueltos."}
+  else{const tot=dec*10+sue;C.innerHTML=`<p style="text-align:center;margin:0;font-weight:700">Forma el número</p><div class="tgt">${target}</div>
+   <div class="row" style="justify-content:center;margin:10px 0 16px"><button class="btn" type="button" data-act="d+">+ Colección de 10</button><button class="btn r" type="button" data-act="d-">− Colección</button><button class="btn g" type="button" data-act="s+">+ Suelto</button><button class="btn r" type="button" data-act="s-">− Suelto</button></div>
+   <div class="zones"><div class="zone"><h3>Colecciones de 10: ${dec}</h3>${boxes(dec)}</div><div class="zone"><h3>Sueltos: ${sue}</h3>${loose(sue,false)}</div></div>
+   <div class="row" style="justify-content:center;margin-top:16px"><span class="cnt">Llevamos: ${dec} ${dec===1?"decena":"decenas"} y ${sue} ${sue===1?"suelto":"sueltos"} = ${tot}</span><button class="btn y" type="button" data-act="ok">Revisar</button></div>`;
+   $("kh").textContent="Diez sueltos forman una colección de 10. Si juntan 10 sueltos, se cambian solos por una colección."}};
+ const fresh=()=>{emo=EMO[rnd(EMO.length)];sel=new Set();solved=false;
+  if(m==="agrupa"){n=13+rnd(35);g=0}else if(m==="cual"){dec=1+rnd(7);sue=rnd(10);n=dec*10+sue}else{target=11+rnd(78);dec=0;sue=0;say(`Formen el número ${NUMW[target]}`)}
+  paint()};
+ $("km").onclick=e=>{const b=e.target.closest("button");if(b){m=b.dataset.m;fresh()}};
+ $("knew").onclick=fresh;
+ $("kc").onclick=async e=>{const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.i!=null){const i=+t.dataset.i;if(sel.has(i))sel.delete(i);else{sel.add(i);say(NUMW[sel.size],1)}
+   if(sel.size===10){g++;sel=new Set();paint();await sleep(500);say(`¡Una colección de diez! Ya tenemos ${NUMW[g]} ${g===1?"decena":"decenas"}.`)}else paint();return}
+  const a=t.dataset.act;
+  if(a==="auto"){g++;sel=new Set();paint();say(`${NUMW[g]} ${g===1?"decena":"decenas"}`);return}
+  if(a==="d+"&&dec<9){dec++;paint();return}if(a==="d-"&&dec>0){dec--;paint();return}if(a==="s-"&&sue>0){sue--;paint();return}
+  if(a==="s+"){if(sue===9&&dec<9){sue=0;dec++;paint();say("¡Diez sueltos forman una colección de diez!")}else if(sue<9){sue++;paint()}return}
+  if(a==="ok"){const tot=dec*10+sue;if(tot===target){yay();await sleep(1400);say(`${NUMW[dec]} ${dec===1?"decena":"decenas"} y ${NUMW[sue]} sueltos: ${NUMW[target]}`)}else{nope(t);$("kh").textContent=tot<target?`Tienen ${tot}. Les faltan: ¿más colecciones o más sueltos?`:`Tienen ${tot}. Se pasaron: quiten colecciones o sueltos.`}return}
+  if(t.dataset.n!=null&&!solved){if(+t.dataset.n===n){solved=true;t.classList.add("ok");const d=Math.floor(n/10),u=n%10;yay();await sleep(1400);say(`${NUMW[d]} ${d===1?"decena":"decenas"} y ${NUMW[u]} ${u===1?"suelto":"sueltos"}: ${NUMW[n]}`)}else{t.classList.add("no");nope(t)}}};
+ fresh()};
 
 /* Figuras */
 V.fig=()=>{const names=Object.keys(SHAPES);let target=null;
